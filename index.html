@@ -74,6 +74,9 @@
     <div class="spacer"></div>
   </section>
 
+  <!-- ===== CHRONOMÈTRE ===== -->
+  <section id="view-chrono" class="view"><div id="chronoBody"></div></section>
+
   <!-- ===== NAGEURS ===== -->
   <section id="view-nageurs" class="view">
     <div id="swList"></div>
@@ -149,19 +152,22 @@
       <button id="wipe" class="btn danger" type="button">Effacer les données de cet appareil</button>
       <p class="hint">Effacer ne touche pas au Google Sheets. Les courses non synchronisées seraient perdues.</p>
     </div>
-    <p class="hint center">SwimCoach 360 · version 1.1 (essai)</p>
+    <p class="hint center">SwimCoach 360 · version 1.2 (essai)</p>
   </section>
 </main>
 
 <nav class="tabs">
-  <button type="button" data-go="saisie" class="on"><span>⏱️</span>Course</button>
+  <button type="button" data-go="saisie" class="on"><span>📝</span>Course</button>
+  <button type="button" data-go="chrono"><span>⏱️</span>Chrono</button>
   <button type="button" data-go="nageurs"><span>🏊</span>Nageurs</button>
   <button type="button" data-go="historique"><span>📋</span>Historique</button>
   <button type="button" data-go="tableau"><span>📊</span>Bilan</button>
   <button type="button" data-go="reglages"><span>⚙️</span>Réglages</button>
 </nav>
 
+<div id="chronoRun" class="chrono hidden"></div>
 <div id="toast" class="toast"></div>
 <script src="app.js"></script>
+<script src="chrono.js"></script>
 </body>
 </html>

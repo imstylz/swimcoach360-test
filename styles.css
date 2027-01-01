@@ -96,3 +96,38 @@ th{color:var(--muted);font-weight:600}
 .swrow{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:6px 0;color:var(--txt);font:inherit}
 .swrow small{color:var(--muted)}
 .delta-neg{color:var(--good)}.delta-pos{color:var(--warn)}
+
+/* ---------- Chronomètre ---------- */
+.todo{display:flex;gap:8px;align-items:center}
+.todo .btn{margin:4px 0;text-align:left}.todo small{display:block;font-weight:400;color:var(--muted)}
+.todo .x{width:48px;height:48px;border:none;background:none;color:var(--muted);font-size:20px}
+body.chrono-on{overflow:hidden;overscroll-behavior:none}
+.chrono{position:fixed;inset:0;z-index:15;background:var(--bg);display:flex;flex-direction:column;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+.chrono.review{display:block;overflow:auto;touch-action:pan-y}
+.chrono.review td input{padding:8px;margin:0;width:96px;font-variant-numeric:tabular-nums}
+.rhead{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.rclock{font-size:min(23vw,17vh);line-height:1;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.rlanes{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.rlane{flex:1;min-height:0;display:flex;gap:8px}
+.rpass{flex:1;min-width:0;border:none;border-radius:16px;background:var(--accent);color:var(--accentTxt);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:none}
+.rpass>*{pointer-events:none}
+.rname{font-size:20px;font-weight:600;max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rcor{display:inline-block;min-width:30px;margin-right:8px;padding:0 6px;border-radius:8px;background:var(--accentTxt);color:var(--accent)}
+.rnext{font-size:min(8vw,44px);line-height:1.15;white-space:nowrap}.n1 .rnext{font-size:min(11vw,64px)}
+.rlast{font-size:17px;min-height:1.4em;font-variant-numeric:tabular-nums}
+.rpass:disabled{background:var(--card2);color:var(--txt)}
+.rlane.fin .rpass{background:var(--good);color:#fff}
+.rlane.fin .rcor{background:#fff;color:var(--good)}
+.rpass.ok{animation:rok .35s}.rpass.no{animation:rno .3s}
+@keyframes rok{0%{filter:brightness(1.6)}}
+@keyframes rno{0%,100%{transform:none}33%{transform:translateX(-6px)}66%{transform:translateX(6px)}}
+.rside{width:74px;display:flex;flex-direction:column;gap:8px}
+.rside button{flex:1;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--txt);font-size:22px;line-height:1.1;touch-action:none}
+.rside small{display:block;font-size:12px}.rside button:disabled{opacity:.35}
+.rstart{min-height:22vh;border:none;border-radius:18px;background:var(--good);color:#fff;font:inherit;font-size:44px;font-weight:800;touch-action:none}
+.rhold{position:relative;overflow:hidden;width:100%;min-height:56px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--txt);font:inherit;font-size:17px;font-weight:600;touch-action:none}
+.rhold span{position:relative}.rhold i{position:absolute;inset:0;background:var(--bad);transform:scaleX(0);transform-origin:left}
+.rhold.holding i{transform:scaleX(1);transition:transform .9s linear}
+.rhold.all{background:var(--accent);color:var(--accentTxt);min-height:72px;font-size:20px}
+.rhold.danger{color:var(--bad)}.rhold.danger.holding{color:#fff}
+@media (orientation:landscape) and (max-height:520px){.rclock{font-size:22vh}.rlanes{flex-direction:row}.rside{width:60px}.rstart{min-height:26vh}}

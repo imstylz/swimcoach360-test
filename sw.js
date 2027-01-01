@@ -1,7 +1,7 @@
 /* SwimCoach 360 — service worker : l'app s'ouvre toujours depuis le téléphone, même si le réseau est très lent.
    IMPORTANT : changer CACHE à chaque mise à jour, sinon les téléphones gardent l'ancienne version. */
-const CACHE = 'essai360-v1.1';
-const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'essai360-v1.2';
+const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'chrono.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   // « reload » : tous les fichiers viennent du serveur, jamais d'un mélange de versions.

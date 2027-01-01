@@ -1,4 +1,4 @@
-/* SwimCoach 360 — application (version 1.1) */
+/* SwimCoach 360 — application (version 1.2) */
 'use strict';
 
 const STROKES = ['Libre', 'Dos', 'Brasse', 'Papillon', 'QNI'];
@@ -10,7 +10,7 @@ const EVALS = [['start', 'Départ'], ['underwater', 'Coulées'], ['turns', 'Vira
 const EVAL_VALUES = [['Excellent', 'e-good'], ['Bon', 'e-ok'], ['À améliorer', 'e-bad']];
 const PRIOS = ['Départ', 'Coulées', 'Virages', 'Technique', 'Fréquence de bras', 'Gestion de course', 'Arrivée', 'Respiration'];
 const STORE = 'essai360'; // données séparées de la vraie application
-const VERSION = '1.1';
+const VERSION = '1.2';
 
 /* ---------- État ---------- */
 let S = load();
@@ -21,7 +21,7 @@ function load() {
   (s.queue || []).forEach((q) => { if (q.type === 'addSwimmer' && !q.payload.ref) q.payload.ref = uid(); });
   return Object.assign({
     cfg: { url: '', key: '', coach: '', theme: 'dark' },
-    swimmers: [], races: [], queue: [],
+    swimmers: [], races: [], queue: [], todo: [],
     meet: { name: '', date: today(), pool: '25' }, lastSync: null
   }, s);
 }
@@ -109,6 +109,7 @@ function go(view) {
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + view));
   document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.go === view || (view === 'fiche' && b.dataset.go === 'nageurs')));
   window.scrollTo(0, 0);
+  if (view === 'chrono') renderChrono();
   if (view === 'nageurs') renderSwimmerList();
   if (view === 'historique') renderHistory();
   if (view === 'tableau') renderDash();
@@ -279,10 +280,16 @@ $('saveBtn').onclick = () => {
     evals: Object.fromEntries(EVALS.map(([k]) => [k, F.evals[k] || 'Non observé'])),
     priority: F.prio, notes: $('notes').value.trim(), video: $('videoUrl').value.trim()
   };
+  // Course venant du chronomètre : même identifiant que dans l'onglet « Chronos ».
+  const ch = F.chrono, lie = ch && ch.swimmerId === F.swimmer && ch.event === race.event && ch.pool === race.pool && ch.date === race.date;
+  if (lie) race.id = ch.raceId;
   const sel = swimmerById(F.swimmer);
   if (sel && sel.pending && sel.ref) race.swimmerRef = sel.ref;
   S.queue.push({ type: 'addRace', payload: race });
-  if (!save()) { S.queue.pop(); return; } // on garde le formulaire rempli
+  const todo = S.todo;
+  if (lie) S.todo = S.todo.filter((c) => c.id !== ch.id);
+  if (!save()) { S.queue.pop(); S.todo = todo; return; } // on garde le formulaire rempli
+  F.chrono = null;
   const pi = pbInfo(allRaces()).info[race.id] || {};
   toast(pi.pb ? '🏆 Nouveau meilleur temps ! Course enregistrée' : 'Course enregistrée ✓');
   F.swimmer = null; F.evals = {}; F.prio = '';
@@ -545,14 +552,16 @@ function remap(sw, id) {
   const known = S.swimmers.some((s) => s.id === sw.id);
   S.queue.forEach((q) => {
     const p = q.payload;
-    if (q.type === 'addRace' && (p.swimmerRef ? p.swimmerRef === sw.ref : !known && p.swimmerId === sw.id)) p.swimmerId = id;
+    if (q.type !== 'addSwimmer' && (p.swimmerRef ? p.swimmerRef === sw.ref : !known && p.swimmerId === sw.id)) p.swimmerId = id;
   });
+  S.todo.forEach((c) => { if (c.swimmerRef && c.swimmerRef === sw.ref) c.swimmerId = id; });
   if (F.swimmer === sw.id && !known) F.swimmer = id;
   toast(sw.name + ' : identifiant ' + id + ' (' + sw.id + ' était déjà pris)');
 }
 let syncing = false;
 async function sync() {
   if (!S.cfg.url || syncing) { updateBadge(); return; }
+  if (window.chronoActif && window.chronoActif()) return; // rien ne ralentit le téléphone pendant une course
   if (!navigator.onLine) { updateBadge('offline'); return; }
   syncing = true; updateBadge('busy');
   let netErr = null;
@@ -563,7 +572,7 @@ async function sync() {
     return r;
   };
   try {
-    const items = S.queue.filter((q) => q.type === 'addSwimmer').concat(S.queue.filter((q) => q.type === 'addRace'));
+    const items = S.queue.filter((q) => q.type === 'addSwimmer').concat(S.queue.filter((q) => q.type !== 'addSwimmer'));
     for (const item of items) {
       if (item.type === 'addSwimmer') {
         const r = check(await call('POST', { action: 'addSwimmer', swimmer: item.payload }));
@@ -576,9 +585,9 @@ async function sync() {
         if (!S.queue.includes(item) || item.code === 'DOUBLON_POSSIBLE') continue;
         // Le nageur n'est pas encore accepté : ses courses attendent.
         if (S.queue.some((q) => q.type === 'addSwimmer' && (item.payload.swimmerRef ? q.payload.ref === item.payload.swimmerRef : q.payload.id === item.payload.swimmerId))) continue;
-        const r = check(await call('POST', { action: 'addRace', race: item.payload }));
+        const r = check(await call('POST', item.type === 'addChrono' ? { action: 'addChrono', chrono: item.payload } : { action: 'addRace', race: item.payload }));
         if (r.ok) S.queue = S.queue.filter((q) => q !== item);
-        else { item.err = r.error; item.code = r.code; }
+        else { item.err = /^Action inconnue/.test(r.error || '') ? 'Le script Google doit être mis à jour pour recevoir les chronos' : r.error; item.code = r.code; }
       }
       save();
     }
@@ -613,6 +622,7 @@ setInterval(() => { if (S.queue.length) sync(); }, 60000);
 function refreshCurrent() {
   renderGroups(); renderGrid(); renderSwInfo();
   const v = document.querySelector('.view.active').id.replace('view-', '');
+  if (v === 'chrono' && !(document.activeElement && document.activeElement.tagName === 'INPUT')) renderChrono();
   if (v === 'nageurs') renderSwimmerList();
   if (v === 'historique') renderHistory();
   if (v === 'tableau') renderDash();
@@ -664,6 +674,8 @@ $('impJson').onchange = async (e) => {
     const refs = {};
     (d.swimmers || []).concat((d.queue || []).filter((q) => q.type === 'addSwimmer').map((q) => q.payload)).forEach((s) => { if (!knownSw.has(s.id)) { refs[s.id] = s.ref || uid(); S.queue.push({ type: 'addSwimmer', payload: Object.assign({}, s, { ref: refs[s.id] }) }); knownSw.add(s.id); } });
     (d.races || []).concat((d.queue || []).filter((q) => q.type === 'addRace').map((q) => q.payload)).forEach((r) => { if (!known.has(r.id)) { S.queue.push({ type: 'addRace', payload: refs[r.swimmerId] ? Object.assign({}, r, { swimmerRef: refs[r.swimmerId] }) : r }); known.add(r.id); n++; } });
+    const qids = new Set(S.queue.map((q) => q.payload.id));
+    (d.queue || []).filter((q) => q.type === 'addChrono' && !qids.has(q.payload.id)).forEach((q) => S.queue.push({ type: 'addChrono', payload: q.payload }));
     save(); toast(n + ' course(s) importée(s)'); refreshCurrent(); sync();
   } catch (err) { toast('Import impossible : ' + err.message); }
   e.target.value = '';
